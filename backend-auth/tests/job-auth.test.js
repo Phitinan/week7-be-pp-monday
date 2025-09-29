@@ -2,23 +2,32 @@ const mongoose = require("mongoose");
 const supertest = require("supertest");
 const app = require("../app"); // Your Express app
 const api = supertest(app);
-const Job = require("../models/tourModel");
+const Job = require("../models/jobModel");
 const User = require("../models/userModel");
 
-const tours = [
+const jobs = [
   {
-    name: "Helsinki in 5 Days Job",
-    info: "Discover the charm of Helsinki in 5 days with our expert guides.",
-    image: "https://www.course-api.com/images/tours/tour-1.jpeg",
-    price: "1900",
+    title: "Helsinki in 5 Days Job",
+    type: "Full-Time",
+    description: "Discover the charm of Helsinki in 5 days with our expert guides.",
+    company: {
+      name: "Helsinki Tours Ltd",
+      contactEmail: "contact@helsinkitours.com",
+      contactPhone: "+358401234567"
+    }
   },
   {
-    name: "London in 7 Days Job",
-    info: "Explore the best of London in 7 days with our expert guides.",
-    image: "https://www.course-api.com/images/tours/tour-2.jpeg",
-    price: "2195",
-  },
+    title: "London in 7 Days Job",
+    type: "Remote",
+    description: "Explore the best of London in 7 days with our expert guides.",
+    company: {
+      name: "London Explorers Inc",
+      contactEmail: "info@londonexplorers.com",
+      contactPhone: "+442012345678"
+    }
+  }
 ];
+
  
 let token = null;
 
@@ -36,60 +45,65 @@ beforeAll(async () => {
   token = result.body.token;
 });
 
-describe("Given there are initially some tours saved", () => {
+describe("Given there are initially some jobs saved", () => {
   beforeEach(async () => {
     await Job.deleteMany({});
     await Promise.all([
       api
-        .post("/api/tours")
+        .post("/api/jobs")
         .set("Authorization", "bearer " + token)
-        .send(tours[0]),
+        .send(jobs[0]),
       api
-        .post("/api/tours")
+        .post("/api/jobs")
         .set("Authorization", "bearer " + token)
-        .send(tours[1]),
+        .send(jobs[1]),
     ]);
   });
 
-  it("should return all tours as JSON when GET /api/tours is called", async () => {
+  it("should return all jobs as JSON when GET /api/jobs is called", async () => {
     await api
-      .get("/api/tours")
+      .get("/api/jobs")
       .set("Authorization", "bearer " + token)
       .expect(200)
       .expect("Content-Type", /application\/json/);
   });
 
-  it("should create one tour when POST /api/tours is called", async () => {
+  it("should create one job when POST /api/jobs is called", async () => {
     const newJob = {
-      name: "Paris in 3 Days Job",
-      info: "Experience the beauty of Paris in just 3 days.",
-      image: "https://www.course-api.com/images/tours/tour-3.jpeg",
-      price: "1500",
-    };
+  title: "Stockholm in 6 Days Job",
+  type: "Part-Time",
+  description: "Explore the best of Stockholm in 6 days with our expert guides.",
+  company: {
+    name: "Stockholm Adventures",
+    contactEmail: "hello@stockholmadv.com",
+    contactPhone: "+46701234567"
+  }
+};
+
     await api
-      .post("/api/tours")
+      .post("/api/jobs")
       .set("Authorization", "bearer " + token)
       .send(newJob)
       .expect(201);
   });
 
-  it("should return one tour by ID when GET /api/tours/:id is called", async () => {
-    const tour = await Job.findOne();
+  it("should return one job by ID when GET /api/jobs/:id is called", async () => {
+    const job = await Job.findOne();
     await api
-      .get("/api/tours/" + tour._id)
+      .get("/api/jobs/" + job._id)
       .set("Authorization", "bearer " + token)
       .expect(200)
       .expect("Content-Type", /application\/json/);
   });
 
-  it("should update one tour by ID when PUT /api/tours/:id is called", async () => {
-    const tour = await Job.findOne();
+  it("should update one job by ID when PUT /api/jobs/:id is called", async () => {
+    const job = await Job.findOne();
     const updatedJob = {
-      info: "Updated tour information.",
-      price: 2000,
+        description: "Updated description",
+        type: "Remote",
     };
     const response = await api
-      .put(`/api/tours/${tour._id}`)
+      .put(`/api/jobs/${job._id}`)
       .set("Authorization", "bearer " + token)
       .send(updatedJob)
       .expect(200)
@@ -97,22 +111,22 @@ describe("Given there are initially some tours saved", () => {
   
     console.log("Response body:", response.body);
   
-    const updatedJobCheck = await Job.findById(tour._id);
-    console.log("Updated tour:", updatedJobCheck);
+    const updatedJobCheck = await Job.findById(job._id);
+    console.log("Updated job:", updatedJobCheck);
   
     expect(updatedJobCheck.info).toBe(updatedJob.info);
     expect(updatedJobCheck.price).toBe(updatedJob.price);
   });
   
 
-  it("should delete one tour by ID when DELETE /api/tours/:id is called", async () => {
-    const tour = await Job.findOne();
+  it("should delete one job by ID when DELETE /api/jobs/:id is called", async () => {
+    const job = await Job.findOne();
     await api
-      .delete("/api/tours/" + tour._id)
+      .delete("/api/jobs/" + job._id)
       .set("Authorization", "bearer " + token)
       .expect(204);
-    const tourCheck = await Job.findById(tour._id);
-    expect(tourCheck).toBeNull();
+    const jobCheck = await Job.findById(job._id);
+    expect(jobCheck).toBeNull();
   });
 });
 
